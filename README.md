@@ -1,5 +1,5 @@
 # 🎮 2D C++ Game Project
-
+(120x32)
 A 2D desktop game built in **C++** demonstrating fundamental game architecture, custom game loops, and physics collision detection.
 
 ---
