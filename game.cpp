@@ -47,7 +47,6 @@ void DrawScreen(unsigned char world[][300], int disC, int disR, int scR, int scC
     world[59][119] = 185;
     world[79][119] = 202;
 
-    //Platforms
     for (int j = 24; j < 119; j++)
     {
         world[59][j] = 177;
@@ -60,10 +59,16 @@ void DrawScreen(unsigned char world[][300], int disC, int disR, int scR, int scC
 
     for (int j = 24; j < 299; j++)
     {
-        world[39][j] = 177;
+        if (j >= 278 && j <= 298)
+        {
+            world[39][j] = ' ';
+        }
+        else
+        {
+            world[39][j] = 177;
+        }
     }
 
-    ///spider platform
     for (int i = 42; i < 119; i++)
     {
         world[58][i] = 177;
@@ -94,7 +99,6 @@ void DrawScreen(unsigned char world[][300], int disC, int disR, int scR, int scC
         world[52][i] = 177;
     }
 
-    //Laser Area
     for (int i = 38; i < 106; i++)
     {
         world[20][i] = '-';
@@ -104,29 +108,37 @@ void DrawScreen(unsigned char world[][300], int disC, int disR, int scR, int scC
     {
         world[28][i] = '-';
     }
-
-    //Horizontal elevator vertical walls
     for (int i = 31; i <= 38; i++)
     {
         world[i][170] = 186;
         world[i][230] = 186;
     }
 
-    //Horizontal platform after horizontal elevator walls (so it appears on top after) with a gap at the end before the world borders big enough for the player to fall off through it
-    for (int j = 231; j < 282; j++)
+    for (int j = 231; j < 237; j++)
     {
         world[31][j] = 177;
     }
+    for (int j = 236; j < 242; j++)
+    {
+        world[30][j] = 177;
+    }
+    for (int j = 241; j < 282; j++)
+    {
+        world[29][j] = 177;
+    }
+
+    for (int j = 195; j < 280; j++)
+    {
+        world[67][j] = 177;
+    }
 }
 
-// Draw lava/wave
 void DrawPit(unsigned char world[][300], int waveFrame)
 {
     int j = 0;
     int row = 0;
     int pos = 0;
 
-    // Fill the pit with lava
     for (row = 34; row <= 38; row++)
     {
         for (j = 171; j <= 229; j++)
@@ -135,7 +147,6 @@ void DrawPit(unsigned char world[][300], int waveFrame)
         }
     }
 
-    // Animated wave
     for (j = 171; j <= 229; j++)
     {
         pos = (j + waveFrame) % 4;
@@ -167,25 +178,47 @@ void DrawPit(unsigned char world[][300], int waveFrame)
 void LaserDraw(unsigned char world[][300], int LaserCol, int LaserLen, int shouldDraw)
 {
     int isProtected = 0;
-    if (shouldDraw == 1)
+    if (shouldDraw == 0)
     {
-        if (LaserCol >= 38)
+        return;
+    }
+    if (LaserCol >= 38)
+    {
+        for (int row = 20; row < 40 && row < 80; row++)
         {
-            for (int row = 20; row < 40 && row < 80; row++)
+            for (int col = LaserCol; col >= LaserCol - LaserLen && col >= 38; col--)
             {
-                for (int col = LaserCol; col >= LaserCol - LaserLen && col >= 38; col--)
+                isProtected = 0;
+                if (row >= 28 && row < 40 && col >= 60 && col < 75)
                 {
-                    isProtected = 0;
-                    if (row >= 28 && row < 40 && col >= 60 && col < 75)
-                    {
-                        isProtected = 1;
-                    }
-                    if (isProtected == 0 && world[row][col] == ' ')
-                    {
-                        world[row][col] = '|';
-                    }
+                    isProtected = 1;
+                }
+                if (isProtected == 0 && world[row][col] == ' ')
+                {
+                    world[row][col] = '|';
                 }
             }
+        }
+    }
+}
+
+void DragonLaserDraw(unsigned char world[][300], int dragonLaserRow, int dragonLaserStartCol, int dragonLaserCol, int dragonLaserLen, int shouldDraw)
+{
+    int left = 0;
+    if (shouldDraw == 0)
+    {
+        return;
+    }
+    left = dragonLaserCol - dragonLaserLen;
+    if (left < dragonLaserStartCol)
+    {
+        left = dragonLaserStartCol;
+    }
+    for (int col = left; col <= dragonLaserCol && col < 278; col++)
+    {
+        if (world[dragonLaserRow][col] == ' ')
+        {
+            world[dragonLaserRow][col] = '=';
         }
     }
 }
@@ -205,6 +238,7 @@ void LaserMove(int& Laser, int& LaserPause, int& LaserPauseCounter, int LaserLen
 
 void Screen(unsigned char world[][300], int disC, int disR, int scR, int scC)
 {
+
     /////////////////////
     COORD cursorPosition;
     cursorPosition.X = 0;
@@ -221,23 +255,21 @@ void Screen(unsigned char world[][300], int disC, int disR, int scR, int scC)
     }
 }
 
-void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun)
+void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun, int pDir)
 {
-    char temp[9][15];
+    char temp[9][20];
 
-    // clear temp
     for (int i = 0; i < 9; i++)
     {
-        for (int j = 0; j < 11; j++)
+        for (int j = 0; j < 20; j++)
         {
             temp[i][j] = ' ';
         }
-        temp[i][11] = '\0';
+        temp[i][19] = '\0';
     }
 
-    char stand[9][15] =
-    {
-        "   .-.",
+    char stand[9][15] = {
+        "   .-."
         " __|=|__",
         "(_/`-`\\_)",
         "//\\___/\\\\",
@@ -247,8 +279,7 @@ void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun)
         "   |||",
         "  /_|_\\"
     };
-    char right[9][15] =
-    {
+    char right[9][15] = {
         "   .-.",
         " __|=|__",
         "(_/`-`\\_)",
@@ -259,8 +290,7 @@ void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun)
         "  / |",
         " /  |"
     };
-    char left[9][15] =
-    {
+    char left[9][15] = {
         "   .-.",
         " __|=|__",
         "(_/`-`\\_)",
@@ -271,8 +301,7 @@ void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun)
         "    | \\",
         "    |  \\"
     };
-    char jump[9][15] =
-    {
+    char jump[9][15] = {
         "   .-.",
         " __|=|__",
         "(_/`-`\\_)",
@@ -284,37 +313,79 @@ void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun)
         "      "
     };
 
+    char right_gun[9][20] = {
+         "   .-.",
+         " __|!|_",
+         "(_/`-`_)_,______,",
+         " \\\\ /  __.==--'",
+         "  <>`-'<> ",
+         "  |___|",
+         " <_I_>",
+         "  / |",
+         " /  |"
+    };
+    char left_gun[9][20] = {
+        "          .-.",
+        "         _|!|__",
+        ",_____,_(_`-`l_)",
+        "`--==.__  \\  //",
+        "       <>`-'<>",
+        "          |___|",
+        "           <_I_>",
+        "            | \\",
+        "            |  \\"
+    };
+
+    int offsetCol = 0;
+
     if (world[pr + 9][pc] == ' ' && world[pr + 9][pc + 10] == ' ')
     {
-        for (int i = 0; i < 9; i++)
+        if (gun == 1)
         {
-            for (int j = 0; j < 15; j++)
+            if (pDir == -1)
             {
-                temp[i][j] = jump[i][j];
-            }
-        }
-    }
-    else
-    {
-        if (hold == 'd')
-        {
-            for (int i = 0; i < 9; i++)
-            {
-                for (int j = 0; j < 15; j++)
+                for (int i = 0; i < 9; i++)
                 {
-                    temp[i][j] = right[i][j];
+                    for (int j = 0; j < 20 && left_gun[i][j] != '\0'; j++)
+                    {
+                        temp[i][j] = left_gun[i][j];
+                    }
+                }
+                offsetCol = -7;
+            }
+            else
+            {
+                for (int i = 0; i < 9; i++)
+                {
+                    for (int j = 0; j < 20 && right_gun[i][j] != '\0'; j++)
+                    {
+                        temp[i][j] = right_gun[i][j];
+                    }
                 }
             }
         }
         else
         {
-            if (hold == 'a')
+            for (int i = 0; i < 9; i++)
+            {
+                for (int j = 0; j < 15 && jump[i][j] != '\0'; j++)
+                {
+                    temp[i][j] = jump[i][j];
+                }
+            }
+        }
+    }
+    else
+    {
+        if (hold == 'd' || hold == 'D' || (hold == 'L' && pDir == 1))
+        {
+            if (gun == 1)
             {
                 for (int i = 0; i < 9; i++)
                 {
-                    for (int j = 0; j < 15; j++)
+                    for (int j = 0; j < 20 && right_gun[i][j] != '\0'; j++)
                     {
-                        temp[i][j] = left[i][j];
+                        temp[i][j] = right_gun[i][j];
                     }
                 }
             }
@@ -322,7 +393,44 @@ void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun)
             {
                 for (int i = 0; i < 9; i++)
                 {
-                    for (int j = 0; j < 15; j++)
+                    for (int j = 0; j < 15 && right[i][j] != '\0'; j++)
+                    {
+                        temp[i][j] = right[i][j];
+                    }
+                }
+            }
+        }
+        else
+        {
+            if (hold == 'a' || hold == 'A' || (hold == 'L' && pDir == -1))
+            {
+                if (gun == 1)
+                {
+                    for (int i = 0; i < 9; i++)
+                    {
+                        for (int j = 0; j < 20 && left_gun[i][j] != '\0'; j++)
+                        {
+                            temp[i][j] = left_gun[i][j];
+                        }
+                    }
+                    offsetCol = -7;
+                }
+                else
+                {
+                    for (int i = 0; i < 9; i++)
+                    {
+                        for (int j = 0; j < 15 && left[i][j] != '\0'; j++)
+                        {
+                            temp[i][j] = left[i][j];
+                        }
+                    }
+                }
+            }
+            else
+            {
+                for (int i = 0; i < 9; i++)
+                {
+                    for (int j = 0; j < 15 && stand[i][j] != '\0'; j++)
                     {
                         temp[i][j] = stand[i][j];
                     }
@@ -333,11 +441,15 @@ void DrawPlayer(unsigned char world[][300], int pr, int pc, int hold, int gun)
 
     for (int i = 0; i < 9; i++)
     {
-        for (int j = 0; j < 15 && temp[i][j] != '\0'; j++)
+        for (int j = 0; j < 20 && temp[i][j] != '\0'; j++)
         {
             if (temp[i][j] != ' ')
             {
-                world[pr + i][pc + j] = temp[i][j];
+                int drawC = pc + j + offsetCol;
+                if (drawC >= 0 && drawC < 300)
+                {
+                    world[pr + i][drawC] = temp[i][j];
+                }
             }
         }
     }
@@ -372,7 +484,6 @@ void Spider(unsigned char world[][300], int sr, int sc)
 
 void Gun(unsigned char world[][300], int gr, int gc, int gunPickedUp)
 {
-    // Only draw the gun on the ground if the player has not yet picked it up
     if (gunPickedUp == 0)
     {
         char rightGun[3][13] =
@@ -401,7 +512,7 @@ void Snake(unsigned char world[][300], int snr, int snc, int snakeAlive)
         char SnakeUp[6][20] =
         {
             "            ___",
-            "(\\   .-.   /_'')",
+            "(!\\   .-.   /_'')",
             " \\\\_//^\\\\_//",
             "  `'`   `'`",
         };
@@ -412,6 +523,40 @@ void Snake(unsigned char world[][300], int snr, int snc, int snakeAlive)
                 if (SnakeUp[i][j] != ' ')
                 {
                     world[snr + i][snc + j] = SnakeUp[i][j];
+                }
+            }
+        }
+    }
+}
+
+void DrawDragon(unsigned char world[][300], int dr, int dc)
+{
+    char dragon[14][80] =
+    {
+        "            ______________",
+        "         _.-'            ,'.:===,",
+        "     _.-'         __.---'`.:`",
+        "  .'         .--'     .:'",
+        ".'         .'        ./",
+        ",.`-,____   .'         ./    ,),,(",
+        "       `.___--,   ./   \\`     ',)",
+        "       `         `;./   ,'  .--,  ',",
+        "                 ;/    :  /    } ,D{`",
+        "                 \\    \\  \\    ',,V",
+        "  ,    .---,    .\\-, ',  \\    ;;j",
+        " \\',   /  _  \\  /  _  \\ ',  \\   ';/",
+        "  \\ '.`  / \\  `'  / \\  \\  `' )   ",
+        "   `.__,'   `.__,'   `.___,'"
+    };
+    for (int i = 0; i < 14; i++)
+    {
+        for (int j = 0; j < 80 && dragon[i][j] != '\0'; j++)
+        {
+            if (dragon[i][j] != ' ')
+            {
+                if (dr + i >= 0 && dr + i < 80 && dc + j >= 0 && dc + j < 300)
+                {
+                    world[dr + i][dc + j] = dragon[i][j];
                 }
             }
         }
@@ -502,43 +647,174 @@ void HElevatorLeft(unsigned char world[][300], int& HEdir, int& hstartc, int& he
     }
 }
 
-// Returns 1 if a world cell should be treated as solid ground (not passable by gravity)
 int IsSolidForGravity(unsigned char c)
 {
     int result = 1;
-    // Decorative / passable characters must not stop the player from falling
-    // NOTE: char 196 (─) is the horizontal elevator top/bottom edge and IS solid — removed from passable list
-    if (c == ' ' || c == '|' || c == '=' || c == 'o' || c == '_'
-        || c == '\\' || c == '/' || c == '.' || c == '*'
-        || c == '+' || c == '~' || c == '^' || c == '#'
-        || c == 179)
+    if (c == ' ')
+    {
+        result = 0;
+    }
+    if (c == '|')
+    {
+        result = 0;
+    }
+    if (c == 'o')
+    {
+        result = 0;
+    }
+    if (c == '_')
+    {
+        result = 0;
+    }
+    if (c == '\\')
+    {
+        result = 0;
+    }
+    if (c == '/')
+    {
+        result = 0;
+    }
+    if (c == '.')
+    {
+        result = 0;
+    }
+    if (c == '*')
+    {
+        result = 0;
+    }
+    if (c == '+')
+    {
+        result = 0;
+    }
+    if (c == '~')
+    {
+        result = 0;
+    }
+    if (c == '^')
+    {
+        result = 0;
+    }
+    if (c == '#')
+    {
+        result = 0;
+    }
+    if (c == 179)
     {
         result = 0;
     }
     return result;
 }
 
-// Returns 1 if a world cell blocks a jump (solid ceiling)
 int IsSolidCeiling(unsigned char c)
 {
     int result = 1;
-    if (c == ' ' || c == '=' || c == 'o' || c == '_'
-        || c == '\\' || c == '/' || c == '.' || c == '*'
-        || c == '+' || c == '~' || c == '^' || c == '#'
-        || c == 179 || c == 196 || c == '|')
+    if (c == ' ')
+    {
+        result = 0;
+    }
+    if (c == '=')
+    {
+        result = 0;
+    }
+    if (c == 'o')
+    {
+        result = 0;
+    }
+    if (c == '_')
+    {
+        result = 0;
+    }
+    if (c == '\\')
+    {
+        result = 0;
+    }
+    if (c == '/')
+    {
+        result = 0;
+    }
+    if (c == '.')
+    {
+        result = 0;
+    }
+    if (c == '*')
+    {
+        result = 0;
+    }
+    if (c == '+')
+    {
+        result = 0;
+    }
+    if (c == '~')
+    {
+        result = 0;
+    }
+    if (c == '^')
+    {
+        result = 0;
+    }
+    if (c == '#')
+    {
+        result = 0;
+    }
+    if (c == 179)
+    {
+        result = 0;
+    }
+    if (c == 196)
+    {
+        result = 0;
+    }
+    if (c == '|')
     {
         result = 0;
     }
     return result;
 }
 
-// Returns 1 if a bullet is stopped by this cell
 int IsSolidForBullet(unsigned char c)
 {
     int result = 1;
-    if (c == ' ' || c == '|' || c == '~' || c == '^' || c == '_'
-        || c == '.' || c == '*' || c == '+' || c == 'o'
-        || c == 179 || c == 196)
+    if (c == ' ')
+    {
+        result = 0;
+    }
+    if (c == '|')
+    {
+        result = 0;
+    }
+    if (c == '~')
+    {
+        result = 0;
+    }
+    if (c == '^')
+    {
+        result = 0;
+    }
+    if (c == '_')
+    {
+        result = 0;
+    }
+    if (c == '.')
+    {
+        result = 0;
+    }
+    if (c == '*')
+    {
+        result = 0;
+    }
+    if (c == '+')
+    {
+        result = 0;
+    }
+    if (c == 'o')
+    {
+        result = 0;
+    }
+    if (c == 179)
+    {
+        result = 0;
+    }
+    if (c == 196)
     {
         result = 0;
     }
@@ -567,23 +843,64 @@ int Gravity(unsigned char world[][300], int& pr, int pc, int startr, int startc,
     return result;
 }
 
-// Returns 1 if the cell is passable for horizontal movement
 int Passable(unsigned char world[][300], int row, int col)
 {
     int result = 0;
-    if (world[row][col] == ' ' || world[row][col] == '|' || world[row][col] == '='
-        || world[row][col] == 'o' || world[row][col] == '_'
-        || world[row][col] == '\\' || world[row][col] == '/'
-        || world[row][col] == '.' || world[row][col] == '*'
-        || world[row][col] == '+' || world[row][col] == '-'
-        || world[row][col] == 179 || world[row][col] == 196)
+    if (world[row][col] == ' ')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '|')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '=')
+    {
+        result = 1;
+    }
+    if (world[row][col] == 'o')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '_')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '\\')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '/')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '.')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '*')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '+')
+    {
+        result = 1;
+    }
+    if (world[row][col] == '-')
+    {
+        result = 1;
+    }
+    if (world[row][col] == 179)
+    {
+        result = 1;
+    }
+    if (world[row][col] == 196)
     {
         result = 1;
     }
     return result;
 }
 
-// Jump blocked from entering laser zone (rows < 40) without having killed the spider (key 0)
 void PlayerJump(unsigned char world[][300], int& pr, int pc, int spiderKeyCollected)
 {
     int jump = 1;
@@ -758,7 +1075,6 @@ void MovePlayer(unsigned char world[][300], int& pr, int& pc, int& disC, int& di
     }
 }
 
-// Snaps the camera so the player is visible near the center of the screen
 void SnapCamera(int pr, int pc, int& scR, int& scC, int& disR, int& disC)
 {
     scC = pc - 50;
@@ -800,7 +1116,6 @@ void DrawPowerUp(unsigned char world[][300], int puRow, int puCol, int collected
     }
 }
 
-// Returns 1 if the player's body overlaps the power-up pickup area
 int PlayerTouchesPowerUp(int pr, int pc, int puRow, int puCol)
 {
     int result = 0;
@@ -910,6 +1225,25 @@ void DrawGateH(unsigned char world[][300], int gateRow, int gateColStart, int ga
     }
 }
 
+void DrawLadder(unsigned char world[][300], int startRow, int endRow, int col, int unlocked)
+{
+    if (unlocked == 1)
+    {
+        for (int i = startRow + 1; i <= endRow; i += 2)
+        {
+            world[i][col] = '|';
+            if (i % 2 == 0)
+            {
+                for (int j = 1; j <= 17; j++)
+                {
+                    world[i][col + j] = '-';
+                    world[i][col + j + 1] = '|';
+                }
+            }
+        }
+    }
+}
+
 int BulletHitsSpider(int br, int bc, int sr, int sc, int spiderAlive)
 {
     int result = 0;
@@ -936,9 +1270,23 @@ int BulletHitsSnake(int br, int bc, int snr, int snc, int snakeAlive)
     return result;
 }
 
+int BulletHitsDragon(int br, int bc, int dr, int dc, int dragonAlive)
+{
+    int result = 0;
+    if (dragonAlive == 1)
+    {
+        if (br >= dr && br <= dr + 13 && bc >= dc && bc <= dc + 39)
+        {
+            result = 1;
+        }
+    }
+    return result;
+}
+
 int MoveBullet(unsigned char world[][300], int& br, int& bc, int bdir,
     int sr, int sc, int& spiderAlive, int& key_visible0,
-    int snr, int snc, int& snakeAlive, int& key_visible2)
+    int snr, int snc, int& snakeAlive, int& key_visible2,
+    int dr, int dc, int& dragonAlive, int& dragonHealth, int& key_visible3)
 {
     int result = 0;
     bc = bc + bdir * 2;
@@ -965,11 +1313,24 @@ int MoveBullet(unsigned char world[][300], int& br, int& bc, int bdir,
             }
             else
             {
-                if (br >= 0 && br < 80 && bc >= 0 && bc < 300)
+                if (BulletHitsDragon(br, bc, dr, dc, dragonAlive) == 1)
                 {
-                    if (IsSolidForBullet(world[br][bc]) == 1)
+                    dragonHealth--;
+                    if (dragonHealth <= 0)
                     {
-                        result = 1;
+                        dragonAlive = 0;
+                        key_visible3 = 1;
+                    }
+                    result = 1;
+                }
+                else
+                {
+                    if (br >= 0 && br < 80 && bc >= 0 && bc < 300)
+                    {
+                        if (IsSolidForBullet(world[br][bc]) == 1)
+                        {
+                            result = 1;
+                        }
                     }
                 }
             }
@@ -998,41 +1359,49 @@ int main()
     unsigned char world[80][300];
     char hold = 'L';
 
-    // Elevator (vertical)
     int startr = 75, endr = 78, startc = 3, endc = 22, Edir = 1;
     int EwaitCounter = 0;
     int EisWaiting = 0;
 
-    // Horizontal Elevator
     int hstartr = 30, hendr = 33, hstartc = 171, hendc = 191, HEdir = 1;
     int HEwaitCounter = 0;
     int HEisWaiting = 0;
 
-    // Player - spawns in level 1 floor area
-    int pr = 50, pc = 22, pDir = 1;
+    int pr = 60, pc = 66, pDir = 1;
 
-    // Spider (level 1 enemy)
     int sr = 41, sc = 98;
     int spiderShake = 0;
     int spiderAlive = 1;
 
-    // Snake (level 3 enemy)
-    int snr = 34, snc = 232;
+    int snr = 33, snc = 232;
     int snakeAlive = 1;
+    int snakeTriggered = 0;
+    int snakeDir = 0;
+    int snakeMoveTimer = 0;
 
-    // Gun position and pickup state
+    int dr = 55, dc = 150;
+    int dragonAlive = 1;
+    int dragonHealth = 3;
+
+    int DragonLaserRow = dr + 7;
+    int DragonLaserStartCol = dc + 40;
+    int DragonLaserCol = DragonLaserStartCol;
+    int DragonLaserLen = 0;
+    int DragonLaserPause = 0;
+    int DragonLaserPauseCounter = 0;
+    int DragonLaserPhase = 0;
+    int DragonLaserVisible = 1;
+    int DragonLaserHitCooldown = 0;
+
     int gr = 55, gc = 29;
     int gunPickedUp = 0;
     int gun = 0;
 
-    // Screen
     int disC = 145, disR = 80;
     int scC = 0, scR = 49;
 
-    // Single bullet
     int sBulletR = 0, sBulletC = 0, sBulletDir = 0, sBulletActive = 0;
 
-    // Burst bullets (up to 10 in flight simultaneously)
     int bBulletR[10], bBulletC[10], bBulletDir[10], bBulletActive[10];
     int bulletsInFlight = 0;
     for (int i = 0; i < 10; i++)
@@ -1043,9 +1412,8 @@ int main()
         bBulletActive[i] = 0;
     }
 
-    int mode = 1; // 1 = single, 2 = burst
+    int mode = 1;
 
-    // Laser
     int LaserPause = 0;
     int LaserPauseCounter = 0;
     int Laser = 105;
@@ -1053,32 +1421,27 @@ int main()
     int LaserStartDisappear = 0;
     int LaserVisible = 1;
 
-    // Checkpoints
-    int cp_pr[5] = { 69, 29, 29, 29, 29 };
-    int cp_pc[5] = { 25, 27, 122, 233, 262 };
+    int cp_pr[5] = { 69, 29, 29, 29, 0 };
+    int cp_pc[5] = { 25, 27, 122, 255, 0 };
     int cp_reached[5] = { 1, 0, 0, 0, 0 };
-    int cpFlag_row[5] = { 74, 34, 34, 34, 34 };
-    int cpFlag_col[5] = { 25, 27, 122, 233, 262 };
+    int cpFlag_row[5] = { 74, 34, 34, 34, 0 };
+    int cpFlag_col[5] = { 25, 27, 122, 255, 0 };
 
-    // Player health & spawn
     int playerHealth = 100;
     int playerMaxHealth = 100;
     int playerLives = 3;
     int spawn_pr = cp_pr[0];
     int spawn_pc = cp_pc[0];
 
-    // Auto-loop frame variables
     int old_startr = 0;
     int diff = 0;
     int onElevator = 0;
 
-    // Horizontal elevator tracking
     int old_hstartc = 171;
     int old_hendc = 191;
     int hdiff = 0;
     int onHElevator = 0;
 
-    // Laser collision (auto-loop)
     int hitLaser = 0;
     int laserLeft = 0;
     int laserRight = 0;
@@ -1088,7 +1451,6 @@ int main()
     int playerBottom = 0;
     int inSafeZone = 0;
 
-    // Laser collision (after move)
     int hitLaserMove = 0;
     int laserLeft2 = 0;
     int laserRight2 = 0;
@@ -1098,34 +1460,27 @@ int main()
     int playerBottom2 = 0;
     int inSafeZone2 = 0;
 
-    // Health bar
     int hbRow = 0;
     int hbCol = 0;
     int hbLen = 20;
     int filled = 0;
 
-    // Pit wave animation
     int waveFrame = 0;
     int waveCounter = 0;
 
-    // Pit death flag
     int inPit = 0;
 
-    // Power ups
     int pu_row[3] = { 37, 37, 37 };
     int pu_col[3] = { 30, 155, 270 };
     int pu_collected[3] = { 0, 0, 0 };
 
-    // Power-up burst timer
     int burstTimer = 0;
 
-    // Keys
-    int key_row[4] = { 41,  36, 34, 70 };
+    int key_row[4] = { 41, 36, 34, 76 };
     int key_col[4] = { 98, 134, 232, 210 };
-    int key_visible[4] = { 0, 1, 0, 1 };
+    int key_visible[4] = { 0, 1, 0, 0 };
     int key_collected[4] = { 0, 0, 0, 0 };
 
-    // Gates
     int gate0_row = 39;
     int gate0_colStart = 3;
     int gate0_colEnd = 22;
@@ -1133,18 +1488,10 @@ int main()
     int gate1_colStart = 148;
     int gate1_colEnd = 169;
     int gate2_row = 39;
-    int gate2_colStart = 279;
-    int gate2_colEnd = 281;
+    int gate2_colStart = 278;
+    int gate2_colEnd = 298;
 
     DrawScreen(world, disC, disR, scR, scC);
-
-    //////////////////////////
-    HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
-    CONSOLE_CURSOR_INFO cursorInfo;
-    GetConsoleCursorInfo(out, &cursorInfo);
-    cursorInfo.bVisible = false;
-    SetConsoleCursorInfo(out, &cursorInfo);
-    ////////////////////////// Delete later
 
     SnapCamera(pr, pc, scR, scC, disR, disC);
 
@@ -1236,7 +1583,58 @@ int main()
                 }
             }
 
-            // Wave animation
+            if (dragonAlive == 1)
+            {
+                if (DragonLaserPause == 1)
+                {
+                    DragonLaserPauseCounter++;
+                    DragonLaserVisible = 0;
+                    if (DragonLaserPauseCounter > 25)
+                    {
+                        DragonLaserPause = 0;
+                        DragonLaserPauseCounter = 0;
+                        DragonLaserCol = DragonLaserStartCol;
+                        DragonLaserLen = 0;
+                        DragonLaserPhase = 0;
+                        DragonLaserVisible = 1;
+                    }
+                }
+                else
+                {
+                    if (DragonLaserPhase == 0)
+                    {
+                        DragonLaserCol++;
+                        if (DragonLaserLen < DragonLaserCol - DragonLaserStartCol)
+                        {
+                            DragonLaserLen = DragonLaserCol - DragonLaserStartCol;
+                        }
+                        if (DragonLaserCol >= 277)
+                        {
+                            DragonLaserCol = 277;
+                            DragonLaserPhase = 1;
+                        }
+                    }
+                    else
+                    {
+                        DragonLaserLen--;
+                        if (DragonLaserLen <= 0)
+                        {
+                            DragonLaserPause = 1;
+                            DragonLaserPauseCounter = 0;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                DragonLaserVisible = 0;
+            }
+
+            if (DragonLaserHitCooldown > 0)
+            {
+                DragonLaserHitCooldown--;
+            }
+
             waveCounter++;
             if (waveCounter >= 8)
             {
@@ -1248,7 +1646,6 @@ int main()
                 }
             }
 
-            // Burst timer countdown
             if (burstTimer > 0)
             {
                 burstTimer--;
@@ -1277,19 +1674,6 @@ int main()
 
             hdiff = hstartc - old_hstartc;
 
-            // FIX: detect onHElevator using the elevator's TOP EDGE row (hstartr),
-            // not the bottom. The player stands ON TOP of the elevator (pr+9 == hstartr)
-            // and the elevator top is drawn at row hstartr with char 196.
-            // We also allow a 1-row tolerance for landing after a jump.
-            onHElevator = 0;
-            if (pr + 9 >= old_hstartc - 1 && pr + 9 <= hstartr + 1
-                && pc + 5 >= old_hstartc && pc + 5 <= old_hendc)
-            {
-                onHElevator = 1;
-            }
-
-            // Simpler and correct check: player's feet are on the elevator top row
-            // and horizontally inside the elevator.
             onHElevator = 0;
             if (pr + 9 == hstartr && pc + 5 >= hstartc && pc + 5 <= hendc)
             {
@@ -1301,7 +1685,6 @@ int main()
                 pc += hdiff;
             }
 
-            // Adjust horizontal scroll when on horizontal elevator
             if (onHElevator == 1)
             {
                 if (pc > scC + 35 && scC + 119 < 299)
@@ -1316,26 +1699,26 @@ int main()
                 }
             }
 
-            // Move single bullet
             if (sBulletActive == 1)
             {
                 int hit = MoveBullet(world, sBulletR, sBulletC, sBulletDir,
                     sr, sc, spiderAlive, key_visible[0],
-                    snr, snc, snakeAlive, key_visible[2]);
+                    snr, snc, snakeAlive, key_visible[2],
+                    dr, dc, dragonAlive, dragonHealth, key_visible[3]);
                 if (hit == 1)
                 {
                     sBulletActive = 0;
                 }
             }
 
-            // Move burst bullets
             for (int i = 0; i < 10; i++)
             {
                 if (bBulletActive[i] == 1)
                 {
                     int hit = MoveBullet(world, bBulletR[i], bBulletC[i], bBulletDir[i],
                         sr, sc, spiderAlive, key_visible[0],
-                        snr, snc, snakeAlive, key_visible[2]);
+                        snr, snc, snakeAlive, key_visible[2],
+                        dr, dc, dragonAlive, dragonHealth, key_visible[3]);
                     if (hit == 1)
                     {
                         bBulletActive[i] = 0;
@@ -1354,33 +1737,43 @@ int main()
             LaserDraw(world, Laser, LaserLen, LaserVisible);
             DrawPit(world, waveFrame);
 
-            // Draw power-ups
             DrawPowerUp(world, pu_row[0], pu_col[0], pu_collected[0]);
             DrawPowerUp(world, pu_row[1], pu_col[1], pu_collected[1]);
             DrawPowerUp(world, pu_row[2], pu_col[2], pu_collected[2]);
 
-            // Draw checkpoint flags BEFORE player
             DrawCheckpoint(world, cpFlag_row[0], cpFlag_col[0], cp_reached[0]);
             DrawCheckpoint(world, cpFlag_row[1], cpFlag_col[1], cp_reached[1]);
             DrawCheckpoint(world, cpFlag_row[2], cpFlag_col[2], cp_reached[2]);
             DrawCheckpoint(world, cpFlag_row[3], cpFlag_col[3], cp_reached[3]);
             DrawCheckpoint(world, cpFlag_row[4], cpFlag_col[4], cp_reached[4]);
 
-            // Draw keys (only if visible)
-            if (key_visible[0] == 1) { DrawKey(world, key_row[0], key_col[0], key_collected[0]); }
-            if (key_visible[1] == 1) { DrawKey(world, key_row[1], key_col[1], key_collected[1]); }
-            if (key_visible[2] == 1) { DrawKey(world, key_row[2], key_col[2], key_collected[2]); }
-            if (key_visible[3] == 1) { DrawKey(world, key_row[3], key_col[3], key_collected[3]); }
+            if (key_visible[0] == 1)
+            {
+                DrawKey(world, key_row[0], key_col[0], key_collected[0]);
+            }
+            if (key_visible[1] == 1)
+            {
+                DrawKey(world, key_row[1], key_col[1], key_collected[1]);
+            }
+            if (key_visible[2] == 1)
+            {
+                key_row[2] = snr + 3;
+                key_col[2] = snc + 8;
+                DrawKey(world, key_row[2], key_col[2], key_collected[2]);
+            }
+            if (key_visible[3] == 1)
+            {
+                DrawKey(world, key_row[3], key_col[3], key_collected[3]);
+            }
 
-            // Draw gates
+            DrawLadder(world, 39, 78, 279, 1);
+
             DrawGateH(world, gate0_row, gate0_colStart, gate0_colEnd, key_collected[0]);
             DrawGateH(world, gate1_row, gate1_colStart, gate1_colEnd, key_collected[1]);
             DrawGateH(world, gate2_row, gate2_colStart, gate2_colEnd, key_collected[2]);
 
-            // Draw the gun on the floor if not yet picked up
             Gun(world, gr, gc, gunPickedUp);
 
-            // Draw enemies
             if (spiderAlive == 1)
             {
                 if (spiderShake == 0)
@@ -1395,9 +1788,54 @@ int main()
                 }
                 Spider(world, sr, sc);
             }
+
+            if (snakeAlive == 1)
+            {
+                if (pc >= 180 && pc <= 299 && pr < 45)
+                {
+                    snakeTriggered = 1;
+                }
+            }
+
+            if (snakeAlive == 1)
+            {
+                if (snakeTriggered == 1)
+                {
+                    snakeMoveTimer++;
+                    if (snakeMoveTimer >= 4)
+                    {
+                        snakeMoveTimer = 0;
+                        if (snakeDir == 0)
+                        {
+                            snc++;
+                            if (snc >= 298)
+                            {
+                                snakeDir = 1;
+                            }
+                        }
+                        else
+                        {
+                            if (snakeDir == 1)
+                            {
+                                snc--;
+                                if (snc <= 232)
+                                {
+                                    snakeDir = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             Snake(world, snr, snc, snakeAlive);
 
-            // Draw bullets onto world BEFORE player so player draws on top
+            if (dragonAlive == 1)
+            {
+                DrawDragon(world, dr, dc);
+            }
+
+            DragonLaserDraw(world, DragonLaserRow, DragonLaserStartCol, DragonLaserCol, DragonLaserLen, DragonLaserVisible);
+
             if (sBulletActive == 1)
             {
                 DrawBullet(world, sBulletR, sBulletC, sBulletDir);
@@ -1410,8 +1848,13 @@ int main()
                 }
             }
 
-            // Gravity only applies when not on the vertical elevator
-            if (onElevator == 0)
+            int onLadder = 0;
+            if (key_collected[2] == 1 && pc >= 275 && pc <= 295 && pr >= 30 && pr <= 78)
+            {
+                onLadder = 1;
+            }
+
+            if (onElevator == 0 && onLadder == 0)
             {
                 Gravity(world, pr, pc, startr, startc, endc);
             }
@@ -1427,16 +1870,14 @@ int main()
                 disR++;
             }
 
-            DrawPlayer(world, pr, pc, hold, gun);
+            DrawPlayer(world, pr, pc, hold, gun, pDir);
             hold = 'L';
 
-            // Gun pickup
             if (gunPickedUp == 0 && PlayerTouchesGun(pr, pc, gr, gc) == 1)
             {
                 gunPickedUp = 1;
             }
 
-            // Check checkpoints in order
             if (cp_reached[0] == 1 && cp_reached[1] == 0 && pc + 5 >= 27 && pc + 5 <= 40 && pr + 9 >= 37)
             {
                 cp_reached[1] = 1;
@@ -1449,20 +1890,12 @@ int main()
                 spawn_pr = cp_pr[2];
                 spawn_pc = cp_pc[2];
             }
-            if (cp_reached[2] == 1 && cp_reached[3] == 0 && pc + 5 >= 233 && pc + 5 <= 245 && pr + 9 >= 37)
+            if (cp_reached[2] == 1 && cp_reached[3] == 0 && pc + 5 >= 250 && pc + 5 <= 265 && pr + 9 >= 37)
             {
                 cp_reached[3] = 1;
                 spawn_pr = cp_pr[3];
                 spawn_pc = cp_pc[3];
             }
-            if (cp_reached[3] == 1 && cp_reached[4] == 0 && pc + 5 >= 262 && pc + 5 <= 275 && pr + 9 >= 37)
-            {
-                cp_reached[4] = 1;
-                spawn_pr = cp_pr[4];
-                spawn_pc = cp_pc[4];
-            }
-
-            // Check power-up collection
             if (pu_collected[0] == 0 && PlayerTouchesPowerUp(pr, pc, pu_row[0], pu_col[0]) == 1)
             {
                 pu_collected[0] = 1;
@@ -1482,7 +1915,6 @@ int main()
                 burstTimer = 667;
             }
 
-            // Check key collection
             if (key_visible[0] == 1 && key_collected[0] == 0 && PlayerTouchesKey(pr, pc, key_row[0], key_col[0]) == 1)
             {
                 key_collected[0] = 1;
@@ -1503,11 +1935,10 @@ int main()
                 return 0;
             }
 
-            // Check if player fell into the lava pit
             inPit = 0;
             if (pc + 3 >= 171 && pc + 10 <= 229)
             {
-                if (pr + 9 >= 33)
+                if (pr + 9 >= 33 && pr + 9 <= 38)
                 {
                     inPit = 1;
                 }
@@ -1518,7 +1949,6 @@ int main()
                 playerHealth = 0;
             }
 
-            // Laser collision check
             hitLaser = 0;
             if (LaserVisible == 1)
             {
@@ -1560,7 +1990,40 @@ int main()
                 }
             }
 
-            // Check if health ran out
+            if (DragonLaserVisible == 1 && DragonLaserHitCooldown == 0)
+            {
+                playerLeft = pc + 3;
+                playerRight = pc + 10;
+                playerTop = pr + 1;
+                playerBottom = pr + 8;
+
+                int beamLeft = DragonLaserCol - DragonLaserLen;
+                if (beamLeft < DragonLaserStartCol)
+                {
+                    beamLeft = DragonLaserStartCol;
+                }
+
+                if (playerTop <= DragonLaserRow && playerBottom >= DragonLaserRow)
+                {
+                    if (playerLeft <= DragonLaserCol && playerRight >= beamLeft)
+                    {
+                        playerHealth -= 20;
+                        DragonLaserHitCooldown = 133;
+                    }
+                }
+            }
+
+            if (snakeAlive == 1)
+            {
+                if (pc + 10 >= snc && pc + 3 <= snc + 19)
+                {
+                    if (pr + 8 >= snr && pr + 1 <= snr + 3)
+                    {
+                        playerHealth = 0;
+                    }
+                }
+            }
+
             if (playerHealth <= 0)
             {
                 playerLives--;
@@ -1574,11 +2037,11 @@ int main()
                 pr = spawn_pr;
                 pc = spawn_pc;
                 playerHealth = playerMaxHealth;
+                DragonLaserHitCooldown = 0;
 
                 SnapCamera(pr, pc, scR, scC, disR, disC);
             }
 
-            // Draw health bar
             hbRow = scR;
             hbCol = scC;
             hbLen = 20;
@@ -1594,8 +2057,6 @@ int main()
                     world[hbRow][hbCol + i] = '-';
                 }
             }
-
-            // Draw lives display
             if (hbRow < 80 && hbCol + hbLen + 5 < 300)
             {
                 world[hbRow][hbCol + hbLen + 1] = 'L';
@@ -1606,7 +2067,6 @@ int main()
                 }
             }
 
-            // Show gun and mode in HUD
             if (gun == 1)
             {
                 world[hbRow][hbCol + hbLen + 5] = '[';
@@ -1626,7 +2086,6 @@ int main()
         }
         hold = _getch();
 
-        // Key 1: toggle gun equip
         if (hold == '1')
         {
             if (gunPickedUp == 1)
@@ -1643,7 +2102,6 @@ int main()
         }
         else
         {
-            // Key f: fire
             if (hold == 'f' || hold == 'F')
             {
                 if (gun == 1)
@@ -1653,14 +2111,14 @@ int main()
                         if (sBulletActive == 0)
                         {
                             sBulletActive = 1;
-                            sBulletR = pr + 4;
+                            sBulletR = pr + 3;
                             if (pDir == 1)
                             {
-                                sBulletC = pc + 10;
+                                sBulletC = pc + 17;
                             }
                             else
                             {
-                                sBulletC = pc + 2;
+                                sBulletC = pc - 8;
                             }
                             sBulletDir = pDir;
                         }
@@ -1674,14 +2132,14 @@ int main()
                                 if (bBulletActive[i] == 0)
                                 {
                                     bBulletActive[i] = 1;
-                                    bBulletR[i] = pr + 4;
+                                    bBulletR[i] = pr + 3;
                                     if (pDir == 1)
                                     {
-                                        bBulletC[i] = pc + 10;
+                                        bBulletC[i] = pc + 17;
                                     }
                                     else
                                     {
-                                        bBulletC[i] = pc + 2;
+                                        bBulletC[i] = pc - 8;
                                     }
                                     bBulletDir[i] = pDir;
                                     bulletsInFlight++;
@@ -1694,7 +2152,6 @@ int main()
             }
             else
             {
-                // Track player direction for bullet firing
                 if (hold == 'd' || hold == 'D')
                 {
                     pDir = 1;
@@ -1707,7 +2164,6 @@ int main()
             }
         }
 
-        // Laser collision after move check
         hitLaserMove = 0;
         if (LaserVisible == 1)
         {
@@ -1762,6 +2218,7 @@ int main()
             pr = spawn_pr;
             pc = spawn_pc;
             playerHealth = playerMaxHealth;
+            DragonLaserHitCooldown = 0;
 
             SnapCamera(pr, pc, scR, scC, disR, disC);
         }
